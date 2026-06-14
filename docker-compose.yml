@@ -1,0 +1,38 @@
+services:
+  db:
+    image: postgres:16
+    container_name: hu_m6_db
+    environment:
+      POSTGRES_DB: hu_m6
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - hu_m6_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d hu_m6"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hu_m6_api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=hu_m6;Username=postgres;Password=postgres
+      Jwt__Issuer: HU_M6
+      Jwt__Audience: HU_M6
+      Jwt__Key: change-this-key-before-production-change-this-key
+      Jwt__ExpirationMinutes: 60
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  hu_m6_pgdata:
